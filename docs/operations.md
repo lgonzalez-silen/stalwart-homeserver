@@ -25,6 +25,7 @@ Look at it now and then (weekly is plenty), and whenever something feels off.
 | every 15 min | `nv-status`: the dashboard's checks | when a critical check turns bad or recovers (below) |
 | 13:00 daily | `nv-junk-report`: prunes Junk of `junk_report.detail_accounts` (spikes show on the dashboard) | only on failure |
 | Sun 14:00 | `nv-google-trim` (Google module, only sources with `keep_days`) | on failure, or more than 20 messages Google refuses to move (fewer are logged and skipped), or a source with no dry run yet at its `keep_days` (run `nv-google-trim --dry <source>` and check it) |
+| Mon 13:30 | `nv-report-check`: the DMARC and TLS reports other providers send (stored by Stalwart) | once per report that shows failures (`nv-report-check --show` lists them all) |
 | Mon 14:00 | `nv-release-check`: Stalwart, Roundcube, identity_smtp, restic | one mail per new version (also on the dashboard) |
 | 1st, 05:00 | `nv-backup-check`: verifies the backup repository and re-reads 10% of it | only if it finds a problem |
 

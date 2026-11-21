@@ -6,6 +6,8 @@
 #   - OS security updates: dnf-automatic (recipe/01) installs them daily and reboots when needed, silently;
 #     a failed run mails via nv-alert@ (OnFailure).
 #   - Junk watch (nv-junk-report, daily): mails only when an account's Junk spikes; see tools/ops/.
+#   - Report check (nv-report-check, weekly): mails only when a DMARC or TLS report from another provider shows
+#     failures (Stalwart stores the reports sent to postmaster@: point your DMARC rua and TLS-RPT there).
 #   - nv-set-password <login>: set a user's password (typed without echo), then test it with a real IMAP login.
 #   - nv-status (every 15 min): the dashboard behind ./nv status; mails only when a critical check turns bad.
 # Also installs /etc/nv/site.json, which the tools on the server read.
@@ -125,17 +127,21 @@ echo "== site settings for the tools: /etc/nv/site.json (the tools read their ac
 install -d -m 700 /etc/nv
 printf '%s' "$NV_SITE_JSON" | put /etc/nv/site.json 600
 
-echo "== ops tools: Junk report (daily prune; spikes on the dashboard), nv-set-password, nv-status (dashboard)"
+echo "== ops tools: Junk report (daily prune; spikes on the dashboard), report check (weekly), nv-set-password, nv-status (dashboard)"
 install -d -m 755 /usr/local/lib/nv
 repo_file tools/lib/nvlib.py | put /usr/local/lib/nv/nvlib.py 644   # shared by the tools here and in recipe/11
 repo_file tools/ops/nv-junk-report.py | put /usr/local/sbin/nv-junk-report 700
 repo_file tools/ops/nv-set-password.py | put /usr/local/sbin/nv-set-password 700
 repo_file tools/ops/nv-junk-report.service | put /etc/systemd/system/nv-junk-report.service
 repo_file tools/ops/nv-junk-report.timer | put /etc/systemd/system/nv-junk-report.timer
+repo_file tools/ops/nv-report-check.py | put /usr/local/sbin/nv-report-check 700
+repo_file tools/ops/nv-report-check.service | put /etc/systemd/system/nv-report-check.service
+repo_file tools/ops/nv-report-check.timer | put /etc/systemd/system/nv-report-check.timer
 repo_file tools/ops/nv-status.py | put /usr/local/sbin/nv-status 700
 repo_file tools/ops/nv-status.service | put /etc/systemd/system/nv-status.service
 repo_file tools/ops/nv-status.timer | put /etc/systemd/system/nv-status.timer
 systemctl daemon-reload
 systemctl enable -q --now nv-junk-report.timer
+systemctl enable -q --now nv-report-check.timer
 systemctl enable -q --now nv-status.timer
 if live; then /usr/local/sbin/nv-status --print | head -40; fi   # first run: what the dashboard shows
