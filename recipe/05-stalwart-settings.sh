@@ -8,6 +8,9 @@
 # Also (tools/ops/stalwart-network.py): the certbot TLS certificate, listeners, allowed IPs, log format, and on a first build the cutover from
 # Stalwart's own 443 to nginx (see recipe/04's header). NV_SHOW=1 prints what it would change.
 # Settings: mail.mx_hosts (every MX name your domains use; listed in the MTA-STS policy).
+#           mail.mta_sts_mode (optional, default testing): enforce once a couple of weeks of TLS reports show no
+#           failures (then senders refuse to deliver to you without valid TLS); change each domain's _mta-sts id with it.
+#           Stalwart serves a changed mode only after a restart (systemctl restart stalwart; the nightly backup restarts it).
 #           mail.max_message_mb (largest message accepted, default 25 like Gmail; Stalwart's default is 100).
 #           Large files belong in shared links: on a personal server every big message is a real share of the disk.
 #           mail.pyzor (optional, default false): ask public.pyzor.org about each incoming message (see below).
@@ -28,7 +31,7 @@
 #     setup's). On, it sends a fingerprint (a hash, not the content) of each incoming message to public.pyzor.org to
 #     ask whether others reported it as spam; a hit adds 3.5 points (spam is 7).
 #   - Security: auto-ban after 30 failed logins a day (default 100), bans expire; Message-ID/Date added when missing
-#     on every port; message size limit; MTA-STS policy lists every MX; outgoing DMARC/TLS reports off (see below)
+#     on every port; message size limit; MTA-STS policy lists every MX, mode from site.json; outgoing DMARC/TLS reports off (see below)
 #   - Admin account: TOTP two-factor, by hand (recipe/03-stalwart-admin.md)
 
 KEYFILE=/root/.secrets/laptop-api.key
@@ -46,6 +49,8 @@ live && { [ -s $KEYFILE ] || { echo "missing $KEYFILE (see header)"; exit 1; }; 
 DAY=86400000
 MAXMSG=$(( ${NV_MAIL_MAX_MESSAGE_MB:-25} * 1048576 ))
 PYZOR=false; [ "${NV_MAIL_PYZOR:-}" = yes ] && PYZOR=true
+STS=${NV_MAIL_MTA_STS_MODE:-testing}
+case $STS in testing|enforce|none) ;; *) echo "mail.mta_sts_mode must be testing, enforce or none"; exit 1;; esac
 MX_JSON=""; for h in ${NV_MAIL_MX_HOSTS:?set mail.mx_hosts in site.json}; do MX_JSON+="${MX_JSON:+,}\"$h\":true"; done
 
 if [ "${NV_SHOW:-}" != 1 ]; then
@@ -64,7 +69,7 @@ if [ "${NV_SHOW:-}" != 1 ]; then
       \"addMessageIdHeader\":{\"match\":{},\"else\":\"true\"},\"addDateHeader\":{\"match\":{},\"else\":\"true\"},
       \"maxMessageSize\":{\"match\":{},\"else\":\"$MAXMSG\"}}}},\"d\"],
     [\"x:MtaSts/set\",{\"accountId\":\"b\",\"update\":{\"singleton\":{
-      \"mxHosts\":{$MX_JSON}}}},\"m\"],
+      \"mode\":\"$STS\",\"mxHosts\":{$MX_JSON}}}},\"m\"],
     [\"x:DmarcReportSettings/set\",{\"accountId\":\"b\",\"update\":{\"singleton\":{
       \"aggregateSendFrequency\":{\"match\":{},\"else\":\"disable\"},
       \"failureSendFrequency\":{\"match\":{},\"else\":\"disable\"}}}},\"r\"],

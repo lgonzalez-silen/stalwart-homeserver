@@ -26,8 +26,8 @@ one file, and `dns/preview` shows what would change before `dns/push` applies it
       with `p=none` for a week if other systems send as your domain, read the reports, then move to `reject`.
 - [ ] **MTA-STS**: `CNAME("mta-sts", "mail.example.com.")`, `TXT("_mta-sts", "v=STSv1; id=<any new number>")`, and
       the policy served at `https://mta-sts.<domain>/.well-known/mta-sts.txt` (recipe 06 serves it; its `mx:` lines
-      come from `mail.mx_hosts`). Start in `testing`; switch Stalwart's policy to `enforce` after about two weeks of
-      clean TLS reports, and change the `id` whenever the policy changes.
+      come from `mail.mx_hosts`). Start in `testing`; switch to `enforce` (`mail.mta_sts_mode` in site.json, then
+      recipe 05) after about two weeks of clean TLS reports, and change the `id` whenever the policy changes.
 - [ ] **TLS-RPT**: `TXT("_smtp._tls", "v=TLSRPTv1; rua=mailto:postmaster@example.com")`. Google and Microsoft then
       mail a daily report of TLS problems reaching you.
 - [ ] **Mail-app setup**: CNAMEs `autoconfig`, `autodiscover`, `ua-auto-config` → your server, the SRV records for
