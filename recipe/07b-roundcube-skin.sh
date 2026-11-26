@@ -3,7 +3,7 @@
 # Run from your computer, after recipe/07 and after every Roundcube upgrade:
 #   ./nv sh recipe/07b-roundcube-skin.sh
 # Settings: webmail.compact_skin_source = your checkout of roundcube-elastic-compact on this computer.
-# Also add "elastic_compact" and "login_refresh" to webmail.local_plugins and "elastic_compact" to
+# Also add "elastic_compact", "login_refresh" and "list_keep_scroll" to webmail.local_plugins and "elastic_compact" to
 # webmail.local_skins, then re-run recipe/07: it enables the plugins and carries all three over on upgrades.
 # Users pick the skin in Settings > Preferences > User Interface > Interface skin (the default stays elastic).
 set -euo pipefail
