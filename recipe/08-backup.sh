@@ -25,7 +25,7 @@
 # By hand instead: restic.env is four lines, mode 0600: RESTIC_REPOSITORY=b2:<bucket>:<path>, RESTIC_PASSWORD,
 # B2_ACCOUNT_ID and B2_ACCOUNT_KEY (the key's id and secret).
 
-RESTIC_VER=0.19.1
+RESTIC_VER=0.20.0
 RESTIC_SIGNER=CF8F18F2844575973F79D4E191A6868BD3F7A907   # restic.net/gpg-key-alex.asc
 ALERT_TO=${NV_ALERTS_TO:?set alerts.to in site.json}
 ALERT_FROM=${NV_ALERTS_FROM:?set alerts.from in site.json}             # sender shown on every alert (backups, failures, Junk spikes)
@@ -34,7 +34,7 @@ HOST=$NV_SERVER_HOSTNAME
 echo "== restic $RESTIC_VER (signature-verified release binary)"
 if ! restic version 2>/dev/null | grep -q "restic $RESTIC_VER "; then
   dnf -y -q install bzip2
-  mkdir -p /root/installs/restic && cd /root/installs/restic
+  mkdir -p /root/installs/restic/$RESTIC_VER && cd /root/installs/restic/$RESTIC_VER   # per version: SHA256SUMS differs
   for f in restic_${RESTIC_VER}_linux_amd64.bz2 SHA256SUMS SHA256SUMS.asc; do
     [ -f $f ] || curl -sSfLO https://github.com/restic/restic/releases/download/v$RESTIC_VER/$f
   done

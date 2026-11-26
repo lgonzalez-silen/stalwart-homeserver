@@ -18,7 +18,7 @@
 # TLS options for external servers, so they can't pin peer_name. SMTP auth only follows a good IMAP login.
 # Storage: SQLite (WAL) in /var/lib/roundcube. Config + des_key in /etc/roundcube (survive upgrades).
 
-VER=1.7.6                              # upgrade: bump, run this, then recipe/07b (rebuild the compact CSS first)
+VER=1.7.7                              # upgrade: bump, run this, then recipe/07b (rebuild the compact CSS first)
 # identity_smtp (third-party, per-identity SMTP server): tag 1.7.0 = commit bb4792cc (2026-03-27)
 IDSMTP_VER=1.7.0
 IDSMTP_SHA256=fc4b54a9a2dab6ec0c2232c26baab694667f1f1bd28630f944ea3cc509edffa7   # repo moved elm/ -> deflomu/ (same repo id 2802192, same maintainer); checked 2026-11-11
