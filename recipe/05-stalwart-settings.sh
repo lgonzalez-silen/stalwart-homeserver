@@ -14,6 +14,10 @@
 #           mail.max_message_mb (largest message accepted, default 25 like Gmail; Stalwart's default is 100).
 #           Large files belong in shared links: on a personal server every big message is a real share of the disk.
 #           mail.pyzor (optional, default false): ask public.pyzor.org about each incoming message (see below).
+#           mail.spam_reject_score (optional, default off): refuse mail scoring this much or more during delivery,
+#           so it never reaches Junk. The sender gets a bounce, so a real sender learns it didn't arrive (discard is
+#           silent: not used here). Find your own level first: watch your Junk scores for a few weeks (each message's
+#           X-Spam-Score header) and pick a number well above the highest score of anything you wanted.
 #
 # What this setup changes from Stalwart's defaults, and where (WebUI names, to check or redo by hand). Each run sets
 # them again, so a WebUI change to one of these is undone by the next run: change it here or in site.json instead.
@@ -30,6 +34,7 @@
 #   - Spam filter › Pyzor: only with mail.pyzor = true in site.json (Stalwart's default is off, and so is this
 #     setup's). On, it sends a fingerprint (a hash, not the content) of each incoming message to public.pyzor.org to
 #     ask whether others reported it as spam; a hit adds 3.5 points (spam is 7).
+#   - Spam filter › Scores: reject score from mail.spam_reject_score (off unless set)
 #   - Security: auto-ban after 30 failed logins a day (default 100), bans expire; Message-ID/Date added when missing
 #     on every port; message size limit; MTA-STS policy lists every MX, mode from site.json; outgoing DMARC/TLS reports off (see below)
 #   - Admin account: TOTP two-factor, by hand (recipe/03-stalwart-admin.md)
@@ -51,6 +56,8 @@ MAXMSG=$(( ${NV_MAIL_MAX_MESSAGE_MB:-25} * 1048576 ))
 PYZOR=false; [ "${NV_MAIL_PYZOR:-}" = yes ] && PYZOR=true
 STS=${NV_MAIL_MTA_STS_MODE:-testing}
 case $STS in testing|enforce|none) ;; *) echo "mail.mta_sts_mode must be testing, enforce or none"; exit 1;; esac
+REJ=${NV_MAIL_SPAM_REJECT_SCORE:-0}   # 0 = off (Stalwart's default)
+[[ $REJ =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "mail.spam_reject_score must be a number (e.g. 15)"; exit 1; }
 MX_JSON=""; for h in ${NV_MAIL_MX_HOSTS:?set mail.mx_hosts in site.json}; do MX_JSON+="${MX_JSON:+,}\"$h\":true"; done
 
 if [ "${NV_SHOW:-}" != 1 ]; then
@@ -65,6 +72,7 @@ if [ "${NV_SHOW:-}" != 1 ]; then
       \"authBanRate\":{\"count\":30,\"period\":$DAY},\"authBanPeriod\":$DAY,
       \"abuseBanPeriod\":$DAY,\"loiterBanPeriod\":$DAY,\"scanBanPeriod\":$((DAY*7))}}},\"s\"],
     [\"x:SpamPyzor/set\",{\"accountId\":\"b\",\"update\":{\"singleton\":{\"enable\":$PYZOR}}},\"p\"],
+    [\"x:SpamSettings/set\",{\"accountId\":\"b\",\"update\":{\"singleton\":{\"scoreReject\":$REJ}}},\"j\"],
     [\"x:MtaStageData/set\",{\"accountId\":\"b\",\"update\":{\"singleton\":{
       \"addMessageIdHeader\":{\"match\":{},\"else\":\"true\"},\"addDateHeader\":{\"match\":{},\"else\":\"true\"},
       \"maxMessageSize\":{\"match\":{},\"else\":\"$MAXMSG\"}}}},\"d\"],
@@ -114,7 +122,9 @@ fi
 J '{"using":["urn:ietf:params:jmap:core"],"methodCalls":[
   ["x:Security/get",{"accountId":"b","ids":["singleton"]},"a"],
   ["x:SpamPyzor/get",{"accountId":"b","ids":["singleton"]},"b"],
-  ["x:AllowedIp/get",{"accountId":"b","ids":null},"c"]]}' \
+  ["x:AllowedIp/get",{"accountId":"b","ids":null},"c"],
+  ["x:SpamSettings/get",{"accountId":"b","ids":["singleton"]},"d"]]}' \
   | jq -c '(.methodResponses[0][1].list[0] | del(.scanBanPaths)),
            (.methodResponses[1][1].list[0] | {pyzor: .enable}),
-           (.methodResponses[2][1].list | map(.address) | {allowedIps: .})'
+           (.methodResponses[2][1].list | map(.address) | {allowedIps: .}),
+           (.methodResponses[3][1].list[0] | {scoreSpam, scoreReject, scoreDiscard})'

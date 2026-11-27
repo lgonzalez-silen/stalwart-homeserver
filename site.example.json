@@ -14,7 +14,8 @@
     "mx_hosts": ["mail.example.com"],
     "mta_sts_mode": "testing",
     "max_message_mb": 25,
-    "pyzor": false
+    "pyzor": false,
+    "spam_reject_score": 0
   },
   "admin": {
     "allow": []
