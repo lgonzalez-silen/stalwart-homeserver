@@ -165,6 +165,8 @@ put $CONF/config.inc.php 640 root:nginx <<EOF
 // files per message: ~3/4 of the mail server's limit (mail.max_message_mb). Large files and photo sets
 // belong in a shared link (Drive, Photos album), not in everyone's mailbox.
 \$config['max_message_size'] = '${RC_MAXMSG}M';
+// rows per page users may choose in Settings (Roundcube caps it at 200); handy for cleaning big folders
+\$config['max_pagesize'] = 1000;
 EOF
 ln -sfn $CONF/config.inc.php $APP/config/config.inc.php
 
