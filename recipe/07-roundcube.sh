@@ -174,8 +174,9 @@ put $CONF/config.inc.php 640 root:nginx <<EOF
 \$config['plugins'] = [$PLUGINS_PHP];
 // identity_select: on reply, also pick the identity from Delivered-To (Bcc'd, list and forwarded mail)
 \$config['identity_select_headers'] = ['Delivered-To'];
-// custom_from (when enabled): same headers for +tag replies, Delivered-To included
-\$config['custom_from_header_rules'] = 'bcc=ep;cc=ep;from=ep;to=ep;x-original-to=ep;delivered-to=ep';
+// custom_from (when enabled): its default headers for +tag replies. NOT Delivered-To: Stalwart writes it without the
+// +tag (j1@ for mail to j1+shop@), an exact identity match that would beat the +tag found in To.
+\$config['custom_from_header_rules'] = 'bcc=ep;cc=ep;from=ep;to=ep;x-original-to=ep';
 \$config['temp_dir'] = '$DATA/temp/';
 \$config['log_dir'] = '$LOGS/';
 \$config['enable_installer'] = false;
