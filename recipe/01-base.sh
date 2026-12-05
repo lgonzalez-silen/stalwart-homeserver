@@ -38,8 +38,11 @@ echo "== packages + updates"
 # python3-pyOpenSSL), upgrade everything else and keep that one at its current version instead of failing
 dnf -y -q upgrade --nobest
 dnf -y -q install epel-release
+# audit-rules: loads /etc/audit/rules.d at boot (backlog 8192). Without it the kernel keeps its 64-record queue and
+# drops audit records whenever a burst comes, e.g. the provider's guest agent running ps hourly (SELinux denies it
+# ~120 times at once: harmless, but it hid other records). Also brings auditctl.
 dnf -y -q install firewalld dnf-automatic unbound bind-utils policycoreutils-python-utils \
-  vim-enhanced tar rsync jq lsof tmux
+  vim-enhanced tar rsync jq lsof tmux audit-rules
 
 echo "== automatic security updates (apply; reboot only when an update needs it, e.g. a new kernel)"
 mkdir -p /etc/dnf/automatic.conf.d 2>/dev/null || true
