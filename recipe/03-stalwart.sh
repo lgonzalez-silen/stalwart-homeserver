@@ -13,7 +13,7 @@
 # admin account's password lands in /root/.secrets/stalwart-admin, and an API key limited to 127.0.0.1/::1 in
 # /root/.secrets/laptop-api.key (used by recipe/05 and the tools). Nothing secret is printed.
 #
-# UPGRADES (procedure tested 1.0.1 -> 1.1.0, ~2 s downtime):
+# UPGRADES (procedure used for 1.0.1 -> 1.1.0 -> 1.1.1 -> 1.2.3, 2-3 s downtime):
 #   1. Read every release's notes in between (github.com/stalwartlabs/stalwart/releases); look for
 #      "must"/"re-enable"/permission notes. nv-release-check (recipe/09) mails you once when one is out.
 #   2. On the laptop: download stalwart-x86_64-unknown-linux-gnu.tar.gz for the tag, then
@@ -25,6 +25,15 @@
 #        install -m 755 <new binary> /usr/local/bin/stalwart
 #        echo STALWART_UPDATE_ROLE_PERMISSIONS=true >> /etc/stalwart/stalwart.env   (adds new permissions to default roles)
 #        systemctl start stalwart; check x:Role/get; remove that env line; systemctl restart stalwart
+#      Then the steps the notes ask for after upgrading, e.g. (1.2.2) the spam rules: x:Task/set create
+#      {"@type":"SpamFilterMaintenance","maintenanceType":"updateRules"} (keeps each rule's on/off and every tag's
+#      score), and the new WebUI now instead of within 90 days: x:Action/set create {"@type":"UpdateApps"}.
+#      Optional rehearsal before step 3 (done for 1.1.1 -> 1.2.3): restic restore the latest snapshot to /var/tmp/r,
+#      run the new binary on that copy (from /usr/local/bin: SELinux won't let systemd run it from /root) with
+#      systemd-run in its own network namespace (ip netns add; NetworkNamespacePath=, ReadOnlyPaths=/var/lib/stalwart
+#      /etc, BindPaths=<scratch>:/var/log/stalwart): normal mode, so the role update runs too, but nothing leaves the
+#      box and no ports clash. Compare accounts, counts and settings through the API (ip netns exec), then delete it.
+#      Recovery mode is no rehearsal: it skips the role update.
 #   4. In this recipe, set STALWART_VER and STALWART_SHA256 to the new release (what a fresh build installs).
 #   5. Check: log has no WARN/ERROR after "version = <new>", IMAP/SMTP/webmail, a webmail send to Gmail
 #      (DKIM/SPF/DMARC pass), nv-fetch + nv-spam-mirror runs, /admin loads.
@@ -35,8 +44,9 @@
 HOST=$NV_SERVER_HOSTNAME
 # First install: this release, this binary (sha256 of the x86_64 gnu build, checked against GitHub's build attestation
 # when it was pinned). Later versions: the UPGRADES procedure above.
-STALWART_VER=1.1.1   # 2026-11-18 (attestation checked; running on the server this setup was tested on)
-STALWART_SHA256=d68eb9b2f5f38ade994edb1c6f76f068501a29ccbdfb9f11a39aa3253153fd4c
+STALWART_VER=1.2.3   # 2026-12-05 (attestation checked; upgraded to on the server this setup was tested on; a fresh
+                     # build on 1.2.x is not tested yet: last one was on 1.1.1)
+STALWART_SHA256=e5eb2980a5a599866cb29bc409f9aff26b130e191be138dcc765fa96c410e357
 
 echo "== installer (official), pinned to Stalwart $STALWART_VER"
 mkdir -p /root/installs && { live && cd /root/installs; }
