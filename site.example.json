@@ -24,6 +24,7 @@
     "hostname": "rc.mail.example.com",
     "product_name": "Example Mail",
     "identity_smtp": false,
+    "custom_from": false,
     "local_plugins": [],
     "local_skins": [],
     "compact_skin_source": ""

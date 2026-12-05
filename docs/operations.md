@@ -100,6 +100,7 @@ reviewed commit changing these lines:
 | Stalwart | `STALWART_VER`, `STALWART_SHA256` (and the installer's `PIN`) | `recipe/03-stalwart.sh` |
 | Roundcube | `VER` (signature checked against `SIGNING_FPR`) | `recipe/07-roundcube.sh` |
 | identity_smtp plugin | `IDSMTP_VER`, `IDSMTP_SHA256` | `recipe/07-roundcube.sh` |
+| custom_from plugin | `CF_COMMIT`, `CF_SHA256` | `recipe/07-roundcube.sh` |
 | Stretched Elastic skin | `SE_COMMIT`, `SE_SHA256` | `recipe/07-roundcube.sh` |
 | restic | `RESTIC_VER` (signature checked against `RESTIC_SIGNER`) | `recipe/08-backup.sh` |
 
@@ -112,7 +113,7 @@ back is a rename, and the downtime is a couple of seconds.
 against the Roundcube signing key; the old version's directory stays for rollback (`ln -sfn <old dir> /var/www/roundcube`). If
 you use the compact skin, re-run `07b` afterwards.
 
-**restic, identity_smtp:** bump the version in their recipe, render + diff, run.
+**restic, identity_smtp, custom_from:** bump the version in their recipe, render + diff, run.
 
 ## Backups and restores
 

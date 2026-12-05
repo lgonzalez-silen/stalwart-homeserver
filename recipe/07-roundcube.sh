@@ -8,6 +8,10 @@
 # send through its own outside SMTP server (for people moving from a setup that had that). Off, nobody can make the
 # server open SMTP connections to other hosts or store outside passwords. Turning it off later disables it; the
 # outside passwords stay in the database (encrypted) until the identities are edited.
+# webmail.custom_from (optional, default false): the third-party custom_from plugin. A reply to mail sent to one of
+# your addresses with a +tag (user+shop@) goes out from that +tag address without making an identity for it, and a
+# button next to From lets you type any sender. Stalwart still decides what each account may send as (its own
+# addresses, aliases and, from 1.2.3, their +tag forms): a typed stranger's address is refused at sending.
 #
 # Why its own subdomain: browser origin isolation. Stalwart's admin/OAuth lives on
 # https://<server.hostname>; Roundcube has a history of XSS bugs, so it must not share that origin.
@@ -22,6 +26,9 @@ VER=1.7.7                              # upgrade: bump, run this, then recipe/07
 # identity_smtp (third-party, per-identity SMTP server): tag 1.7.0 = commit bb4792cc (2026-03-27)
 IDSMTP_VER=1.7.0
 IDSMTP_SHA256=fc4b54a9a2dab6ec0c2232c26baab694667f1f1bd28630f944ea3cc509edffa7   # repo moved elm/ -> deflomu/ (same repo id 2802192, same maintainer); checked 2026-11-11
+# custom_from (third-party, free-text From + replies from +tag addresses): tag 1.8.3 = this commit (2026-11-24)
+CF_COMMIT=84f084c2afa94df54c3982e74e49ab400c776247
+CF_SHA256=c49a938d9c29874bbed104c15f9d78219a8adc4a6d03ac53a6775b94ca778798
 # Stretched Elastic skin by johndoh (Elastic + Desktop/List layouts). master after 0.2, includes the
 # list-mode icon fix (#6). Known 1.7 gaps: its layout.html lacks Elastic 1.7's early dark-mode script
 # (possible light flash on load) and the quota widget's initial "hidden" class. Cosmetic.
@@ -33,7 +40,8 @@ HOST=${NV_WEBMAIL_HOSTNAME:-rc.$NV_SERVER_HOSTNAME}
 MAILHOST=$NV_SERVER_HOSTNAME
 TZ_PHP=${NV_SERVER_TIMEZONE:-UTC}
 IDSMTP=; [ "${NV_WEBMAIL_IDENTITY_SMTP:-}" = yes ] && IDSMTP=identity_smtp
-PLUGINS="archive zipdownload managesieve markasjunk attachment_reminder $IDSMTP identity_select ${NV_WEBMAIL_LOCAL_PLUGINS:-}"
+CF=; [ "${NV_WEBMAIL_CUSTOM_FROM:-}" = yes ] && CF=custom_from   # after identity_select: its choice wins on a +tag match
+PLUGINS="archive zipdownload managesieve markasjunk attachment_reminder $IDSMTP identity_select $CF ${NV_WEBMAIL_LOCAL_PLUGINS:-}"
 PLUGINS_PHP=""; for p in $PLUGINS; do PLUGINS_PHP+="${PLUGINS_PHP:+, }'$p'"; done
 APP=/var/www/roundcube                 # symlink -> /var/www/roundcubemail-$VER
 DATA=/var/lib/roundcube
@@ -86,6 +94,19 @@ if [ ! -d $P ]; then
   chown -R root:root $P
 fi
 put $P/.nv-version <<< "$IDSMTP_VER"   # read by nv-release-check (recipe/09); the plugin carries no version itself
+fi
+
+P=/var/www/roundcubemail-$VER/plugins/custom_from
+if [ -n "$CF" ]; then
+echo "== third-party plugin custom_from @ ${CF_COMMIT:0:8} (1.8.3; source reviewed 2026-12-05)"
+if [ ! -d $P ]; then
+  T4=custom_from-$CF_COMMIT.tar.gz
+  [ -f $T4 ] || curl -sSfL -o $T4 https://github.com/r3c/custom_from/archive/$CF_COMMIT.tar.gz
+  echo "$CF_SHA256  $T4" | sha256sum -c --quiet || { echo "custom_from CHECKSUM FAILED"; exit 1; }
+  mkdir -p $P && tar xzf $T4 -C $P --strip-components=1
+  rm -rf $P/tests $P/.github
+  chown -R root:root $P
+fi
 fi
 
 echo "== third-party skin Stretched Elastic @ ${SE_COMMIT:0:8} (Desktop/List layouts; reviewed 2026-11-08)"
@@ -153,6 +174,8 @@ put $CONF/config.inc.php 640 root:nginx <<EOF
 \$config['plugins'] = [$PLUGINS_PHP];
 // identity_select: on reply, also pick the identity from Delivered-To (Bcc'd, list and forwarded mail)
 \$config['identity_select_headers'] = ['Delivered-To'];
+// custom_from (when enabled): same headers for +tag replies, Delivered-To included
+\$config['custom_from_header_rules'] = 'bcc=ep;cc=ep;from=ep;to=ep;x-original-to=ep;delivered-to=ep';
 \$config['temp_dir'] = '$DATA/temp/';
 \$config['log_dir'] = '$LOGS/';
 \$config['enable_installer'] = false;
